@@ -12,7 +12,7 @@ export CACHE_ROOT=/research/d7/spc/zbing3/cache
 export DS_MATMUL_CACHE_PATH=$CACHE_ROOT/deepspeed
 export XDG_CACHE_HOME=$CACHE_ROOT/xdg
 export TRITON_CACHE_DIR=$CACHE_ROOT/triton_cache
-export HF_TOKEN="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"
+#export HF_TOKEN=".."
 
 # Ensure cache directories exist
 mkdir -p $TRITON_CACHE_DIR $HF_HOME $TORCH_HOME
