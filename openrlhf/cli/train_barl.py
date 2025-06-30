@@ -12,11 +12,17 @@ from openrlhf.models import Actor
 from openrlhf.trainer import BARLTrainer
 from openrlhf.utils import blending_datasets, get_strategy, get_tokenizer
 
+def check_device(model):
+    for name, param in model.named_parameters():
+        print(f"{name}:{param.device}")
+        break
 
 def train(args):
     # configure strategy
     strategy = get_strategy(args)
+    print("before setting up distributed")
     strategy.setup_distributed()
+    print("after setting up distributed")
 
     # configure model
     # load huggingface model
@@ -32,10 +38,10 @@ def train(args):
         ds_config=strategy.get_ds_train_config(is_actor=True),
     )
 
-    if args.actor_init_on_gpu:
-        actor = actor.to(torch.cuda.current_device())
+    actor = actor.to(torch.cuda.current_device())
+ #   if args.actor_init_on_gpu:
     strategy.print(actor)
-
+    check_device(actor)
     # configure tokenizer
     tokenizer = get_tokenizer(args.pretrain, actor.model, "left", strategy, use_fast=not args.disable_fast_tokenizer)
 
@@ -61,6 +67,7 @@ def train(args):
 
     # gradient_checkpointing
     if args.gradient_checkpointing:
+        strategy.print(f"Enabling gradient checkpointing with use_reentrant={args.gradient_checkpointing_use_reentrant}")
         actor.gradient_checkpointing_enable(
             gradient_checkpointing_kwargs={"use_reentrant": args.gradient_checkpointing_use_reentrant}
         )
@@ -177,6 +184,7 @@ def train(args):
         tokenizer,
         args.save_path,
     )
+    print(f"model saved in {args.save_path}, training ended")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import torch
 import torch.nn as nn
 from tqdm import tqdm
 logger = init_logger(__name__)
-
+from openrlhf.datasets.utils import zero_pad_sequences
 
 def to(tensor: Union[torch.Tensor, list[torch.Tensor]], device):
 	if isinstance(tensor, list):
@@ -219,8 +219,7 @@ class NaiveExperienceMaker(ABC):
 
 			if experience.action_mask is not None:
 				posterior_q = experience.action_mask * posterior_q
-			experience.advantages = posterior_q.detach()
-			
+			experience.advantages = posterior_q.detach()			
 			posterior_q_mean = (
 					posterior_q[experience.action_mask]
 					.mean()
@@ -306,7 +305,6 @@ class NaiveExperienceMaker(ABC):
 		base_action_log_probs = self.initial_model(
 				sequences, num_actions, attention_mask
 		)
-
 		completions = self.tokenizer.batch_decode(sequences[:, -num_actions:].cpu(), skip_special_tokens=True)
 		outcome_reward = torch.tensor([
 				[float(verifier(completions[i], answers[i]))] * num_actions
@@ -404,8 +402,8 @@ class NaiveExperienceMaker(ABC):
 					context_ids = self.tokenizer(prompt + '\nBased on the above reasoning, the final answer is \\boxed' + candidates_modified[seq_idx][i], add_special_tokens=False)["input_ids"]
 					context_tensor = torch.tensor(context_ids, dtype=seq.dtype, device=seq.device)
 					candidate_inputs.append(context_tensor)
-				candidate_inputs_padded = torch.nn.utils.rnn.pad_sequence(
-					candidate_inputs, batch_first=True, padding_value=self.tokenizer.pad_token_id, padding_side="right"
+				candidate_inputs_padded = zero_pad_sequences(
+					candidate_inputs, side="right", value=self.tokenizer.pad_token_id
 				)
 
 				attention_mask = (candidate_inputs_padded != self.tokenizer.pad_token_id).long()
@@ -447,6 +445,7 @@ class NaiveExperienceMaker(ABC):
 					r_gt = answer_prob - last_answer_prob
 					value_error = torch.absolute(r_m - r_gt)
 					weight = weight * torch.exp(-1.0 * value_error)
+					# weight = answer_prob ## one trial, should be removed
 					temp_weight = weight * candidate_probs
 					temp_weight = temp_weight / temp_weight.sum()
 					weight_positions.append(temp_weight)

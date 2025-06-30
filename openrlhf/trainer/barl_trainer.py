@@ -358,7 +358,6 @@ class BARLTrainer(ABC):
             return_output=True,
             packed_seq_lens=packed_seq_lens,
         )
-
         # loss function
         actor_loss, ratio = self.actor_loss_fn(
             action_log_probs,
@@ -372,7 +371,8 @@ class BARLTrainer(ABC):
         else:
             aux_loss = 0
         loss = actor_loss + aux_loss * self.args.aux_loss_coef
-        self.strategy.backward(loss, self.actor, self.actor_optim)
+        with torch.autograd.detect_anomaly():
+            self.strategy.backward(loss, self.actor, self.actor_optim)
 
         # ptx loss
         if self.pretrain_dataloader is not None:

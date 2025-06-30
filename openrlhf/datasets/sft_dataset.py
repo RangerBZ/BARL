@@ -5,7 +5,9 @@ import torch.nn.functional as F
 from torch.utils.data import Dataset
 
 from .utils import zero_pad_sequences
+import os
 
+num_processors = os.cpu_count()
 
 def preprocess_data(data, input_template=None, input_key="input", output_key=None, apply_chat_template=None):
     if apply_chat_template:
@@ -49,7 +51,7 @@ class SFTDataset(Dataset):
         strategy,
         input_template=None,
         pretrain_mode=False,
-        num_processors=8,  # Specify the number of processors you want to use
+        num_processors=num_processors,  # Specify the number of processors you want to use
         multiple_of=1,
     ) -> None:
         super().__init__()

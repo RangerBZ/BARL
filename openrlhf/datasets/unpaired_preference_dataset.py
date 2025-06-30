@@ -4,7 +4,9 @@ import torch
 from torch.utils.data import Dataset
 
 from .utils import zero_pad_sequences
+import os
 
+num_processors = os.cpu_count()
 
 def preprocess_data(
     data, input_template=None, input_key=None, output_key=None, label_key=None, apply_chat_template=None
@@ -43,7 +45,7 @@ class UnpairedPreferenceDataset(Dataset):
     """
 
     def __init__(
-        self, dataset, tokenizer: Callable, max_length: int, strategy, input_template=None, num_processors=8
+        self, dataset, tokenizer: Callable, max_length: int, strategy, input_template=None, num_processors=num_processors
     ) -> None:
         super().__init__()
         self.tokenizer = tokenizer

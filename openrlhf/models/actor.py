@@ -5,12 +5,15 @@ import torch.distributed as dist
 import torch.nn as nn
 from peft import LoraConfig, TaskType, get_peft_model
 from peft.tuners.lora import LoraLayer
-from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig, AutoTokenizer
 from transformers.integrations.deepspeed import HfDeepSpeedConfig
 
 from .ring_attn_utils import convert_ring_attn_params
 from .utils import log_probs_from_logits, reset_position_ids
-
+import os
+token = os.getenv("HF_TOKEN")
+if not token:
+    raise ValueError("HF_TOKEN environment variable not set!")
 
 class Actor(nn.Module):
     """
@@ -69,7 +72,8 @@ class Actor(nn.Module):
                 )
             else:
                 nf4_config = None
-
+            
+            print(token+" here is to load model...")
             self.model = AutoModelForCausalLM.from_pretrained(
                 pretrain_or_model,
                 trust_remote_code=True,
@@ -77,8 +81,9 @@ class Actor(nn.Module):
                 quantization_config=nf4_config,
                 torch_dtype=torch.bfloat16 if bf16 else "auto",
                 device_map=device_map,
+                token=token,
             )
-
+           
             # LoRA
             if lora_rank > 0:
                 # https://github.com/huggingface/peft/issues/137

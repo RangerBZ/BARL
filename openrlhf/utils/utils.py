@@ -2,7 +2,7 @@ import os
 
 from datasets import interleave_datasets, load_dataset, load_from_disk
 from transformers import AutoTokenizer
-
+custom_cache = "/research/d7/spc/zbing3/cache/huggingface/datasets"
 
 DEFAULT_PAD_TOKEN = "[PAD]"
 DEFAULT_EOS_TOKEN = "</s>"
@@ -64,6 +64,7 @@ def blending_datasets(
         dataset_basename = os.path.basename(dataset)
 
         ext = os.path.splitext(dataset)[-1]
+        print("current is "+ dataset)
         # local python script
         if ext == ".py" or (
             os.path.isdir(dataset) and os.path.exists(os.path.join(dataset, f"{dataset_basename}.py"))
@@ -79,11 +80,12 @@ def blending_datasets(
             strategy.print(f"loaded {dataset} with data_files={dataset}")
         # local dataset saved with `datasets.Dataset.save_to_disk`
         elif os.path.isdir(dataset):
-            data = load_dataset(dataset, cache_dir="", keep_in_memory=True)
+            print("entered local loading")
+            data = load_from_disk(dataset)
             strategy.print(f"loaded {dataset} from disk")
         # remote/local folder or common file
         else:
-            data = load_dataset(dataset, data_dir=data_dir, cache_dir="", keep_in_memory=True)
+            data = load_dataset(dataset, data_dir=data_dir, cache_dir=custom_cache, keep_in_memory=True)
             strategy.print(f"loaded {dataset} from files")
 
         if train_split and train_split in data:
@@ -101,6 +103,7 @@ def blending_datasets(
             eval_data_list.append(eval_data)
 
     # merge datasets
+    print("dataset already loaded")
     if strategy.is_rank_0():
         print(train_data_list)
 

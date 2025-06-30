@@ -5,7 +5,9 @@ import torch.nn.functional as F
 from torch.utils.data import Dataset
 
 from .utils import exist_and_not_none, zero_pad_sequences
+import os
 
+num_processors = os.cpu_count()
 
 def preprocess_data(
     data,
@@ -64,7 +66,7 @@ class RewardDataset(Dataset):
         strategy,
         input_template=None,
         is_dpo=False,
-        num_processors=8,
+        num_processors=num_processors,
         multiple_of=1,
     ) -> None:
         super().__init__()
